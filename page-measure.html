@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Measure - Web Component Demo</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --text: #1a1a1a;
+      --muted: #666666;
+      --border: #e0e0e0;
+      --card-bg: #ffffff;
+      --accent: #3b82f6;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --text: #e8e8e8;
+        --muted: #888888;
+        --border: #333333;
+        --card-bg: #1e1e1e;
+        --accent: #60a5fa;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+
+    .top-bar {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .top-bar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .top-bar a:hover { text-decoration: underline; }
+    .top-bar .sep { color: var(--muted); opacity: 0.5; }
+    .top-bar .current { color: var(--text); font-weight: 600; }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 36px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 620px;
+    }
+
+    .activate-banner {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: white;
+      text-align: center;
+      padding: 16px 24px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .activate-banner kbd {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-weight: 600;
+      margin: 0 4px;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    section {
+      margin-bottom: 60px;
+    }
+
+    section > h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    section > h2::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 22px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border-radius: 2px;
+    }
+
+    section > p.subtitle {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+
+    .demo-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    /* Sample layout for measurement */
+    .sample-layout {
+      display: grid;
+      grid-template-columns: 200px 1fr 200px;
+      gap: 24px;
+      margin: 24px 0;
+    }
+
+    .sample-sidebar {
+      background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 200px;
+    }
+
+    .sample-main {
+      background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 300px;
+    }
+
+    .sample-aside {
+      background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 200px;
+    }
+
+    .sample-box {
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .sample-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .sample-box h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #1a1a1a;
+    }
+
+    .sample-box p {
+      margin: 0;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .sample-card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .sample-card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .sample-card .icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      margin-bottom: 12px;
+    }
+
+    .sample-card h5 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: #1a1a1a;
+    }
+
+    .sample-card p {
+      margin: 0;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* API table */
+    .api-table-wrap { overflow-x: auto; }
+
+    table.api {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.api th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    table.api td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    table.api code {
+      font-size: 13px;
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .code-block {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    .code-block code { white-space: pre; }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .shortcut {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+
+    .shortcut kbd {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 12px;
+      min-width: 32px;
+      text-align: center;
+    }
+
+    .shortcut span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: inherit; }
+
+    @media (max-width: 768px) {
+      .sample-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sample-card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-bar" aria-label="Breadcrumb">
+    <a href="index.html">Components</a>
+    <span class="sep">/</span>
+    <span class="current">Page Measure</span>
+  </nav>
+
+  <header>
+    <h1>&lt;page-measure&gt;</h1>
+    <p>
+      A lightweight measurement and alignment overlay tool. Select elements to see their dimensions,
+      add guides for alignment, and measure distances. Inspired by
+      <a href="https://github.com/ibelick/mesurer" target="_blank" style="color: var(--accent);">mesurer</a>.
+    </p>
+  </header>
+
+  <div class="activate-banner">
+    Press <kbd>M</kbd> to activate the measurement tool and try it on this page!
+  </div>
+
+  <main>
+
+    <!-- Try It Section -->
+    <section id="try-it">
+      <h2>Try It Out</h2>
+      <p class="subtitle">This page has sample layouts below. Press <kbd style="background: var(--card-bg); padding: 2px 6px; border-radius: 4px;">M</kbd> to activate, then click elements to measure them.</p>
+
+      <div class="demo-container">
+        <div class="sample-layout">
+          <div class="sample-sidebar">
+            <div class="sample-box">
+              <h4>Navigation</h4>
+              <p>Sidebar content here</p>
+            </div>
+            <div class="sample-box">
+              <h4>Links</h4>
+              <p>More sidebar items</p>
+            </div>
+          </div>
+
+          <div class="sample-main">
+            <h3 style="margin: 0 0 16px; color: #1e40af;">Main Content Area</h3>
+            <div class="sample-card-grid">
+              <div class="sample-card">
+                <div class="icon"></div>
+                <h5>Feature One</h5>
+                <p>Description of the first feature goes here.</p>
+              </div>
+              <div class="sample-card">
+                <div class="icon"></div>
+                <h5>Feature Two</h5>
+                <p>Description of the second feature goes here.</p>
+              </div>
+              <div class="sample-card">
+                <div class="icon"></div>
+                <h5>Feature Three</h5>
+                <p>Description of the third feature goes here.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sample-aside">
+            <div class="sample-box">
+              <h4>Widget</h4>
+              <p>Aside content</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keyboard Shortcuts -->
+    <section id="shortcuts">
+      <h2>Keyboard Shortcuts</h2>
+      <p class="subtitle">Quick access to all measurement features.</p>
+
+      <div class="demo-container">
+        <div class="shortcut-grid">
+          <div class="shortcut">
+            <kbd>M</kbd>
+            <span>Toggle measure mode on/off</span>
+          </div>
+          <div class="shortcut">
+            <kbd>S</kbd>
+            <span>Switch to Select mode</span>
+          </div>
+          <div class="shortcut">
+            <kbd>G</kbd>
+            <span>Switch to Guides mode</span>
+          </div>
+          <div class="shortcut">
+            <kbd>H</kbd>
+            <span>Horizontal guide orientation</span>
+          </div>
+          <div class="shortcut">
+            <kbd>V</kbd>
+            <span>Vertical guide orientation</span>
+          </div>
+          <div class="shortcut">
+            <kbd>Alt</kbd>
+            <span>Hold to show distance overlays</span>
+          </div>
+          <div class="shortcut">
+            <kbd>Esc</kbd>
+            <span>Clear current selection</span>
+          </div>
+          <div class="shortcut">
+            <kbd>Del</kbd>
+            <span>Remove last guide</span>
+          </div>
+          <div class="shortcut">
+            <kbd>Cmd+Z</kbd>
+            <span>Undo guide change</span>
+          </div>
+          <div class="shortcut">
+            <kbd>Cmd+Shift+Z</kbd>
+            <span>Redo guide change</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <h2>Features</h2>
+      <p class="subtitle">Everything you need to measure and align UI elements.</p>
+
+      <div class="demo-container">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+          <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
+            <h4 style="margin: 0 0 8px; color: #3b82f6;">Select Mode</h4>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">
+              Click any element to see its dimensions (width &times; height) and position (x, y coordinates).
+              The element is highlighted with a bounding box overlay.
+            </p>
+          </div>
+          <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
+            <h4 style="margin: 0 0 8px; color: #f97316;">Guides Mode</h4>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">
+              Click anywhere to place horizontal or vertical guides. Drag guides to reposition them.
+              Use Delete/Backspace to remove the last guide.
+            </p>
+          </div>
+          <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
+            <h4 style="margin: 0 0 8px; color: #8b5cf6;">Distance Overlays</h4>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">
+              Hold Alt while an element is selected to see distances from the element to viewport edges.
+              Great for checking margins and spacing.
+            </p>
+          </div>
+          <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
+            <h4 style="margin: 0 0 8px; color: #22c55e;">Persistent Guides</h4>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">
+              Add the <code>persist</code> attribute to save guides in localStorage.
+              They'll be restored when you reload the page.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- API Reference -->
+    <section id="api">
+      <h2>API Reference</h2>
+      <p class="subtitle">Attributes, methods, and events.</p>
+
+      <div class="demo-container">
+        <div style="margin-bottom: 24px;">
+          <h4 style="margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Attributes</h4>
+          <div class="api-table-wrap">
+            <table class="api">
+              <thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>highlight-color</code></td><td>String</td><td>#3b82f6</td><td>Color for element selection overlays</td></tr>
+                <tr><td><code>guide-color</code></td><td>String</td><td>#f97316</td><td>Color for alignment guides</td></tr>
+                <tr><td><code>persist</code></td><td>Boolean</td><td>false</td><td>Save guides to localStorage</td></tr>
+                <tr><td><code>disabled</code></td><td>Boolean</td><td>false</td><td>Disable the component</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h4 style="margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Methods</h4>
+          <div class="api-table-wrap">
+            <table class="api">
+              <thead><tr><th>Method</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>toggle()</code></td><td>Toggle measurement mode on/off</td></tr>
+                <tr><td><code>enable()</code></td><td>Enable measurement mode</td></tr>
+                <tr><td><code>disable()</code></td><td>Disable measurement mode</td></tr>
+                <tr><td><code>clearGuides()</code></td><td>Remove all guides</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 style="margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Events</h4>
+          <div class="api-table-wrap">
+            <table class="api">
+              <thead><tr><th>Event</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>measure-enabled</code></td><td>Fired when measurement mode is activated</td></tr>
+                <tr><td><code>measure-disabled</code></td><td>Fired when measurement mode is deactivated</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Usage -->
+    <section id="usage">
+      <h2>Usage</h2>
+      <p class="subtitle">Add the component to any page.</p>
+
+      <div class="demo-container">
+        <div class="code-block">
+<code>&lt;!-- Basic usage --&gt;
+&lt;script type="module" src="./src/page-measure.js"&gt;&lt;/script&gt;
+&lt;page-measure&gt;&lt;/page-measure&gt;
+
+&lt;!-- With custom colors --&gt;
+&lt;page-measure
+  highlight-color="#8b5cf6"
+  guide-color="#22c55e"&gt;
+&lt;/page-measure&gt;
+
+&lt;!-- With persistent guides --&gt;
+&lt;page-measure persist&gt;&lt;/page-measure&gt;
+
+&lt;!-- Programmatic control --&gt;
+&lt;script&gt;
+  const measure = document.querySelector('page-measure');
+
+  // Enable via JavaScript
+  measure.enable();
+
+  // Listen for events
+  measure.addEventListener('measure-enabled', () =&gt; {
+    console.log('Measurement mode activated');
+  });
+&lt;/script&gt;</code>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Web Components R&D - ProfPowell | <a href="index.html">Back to all components</a> | <a href="https://github.com/ProfPowell" target="_blank">GitHub</a></p>
+  </footer>
+
+  <script type="module" src="./src/page-measure.js"></script>
+  <page-measure></page-measure>
+
+</body>
+</html>

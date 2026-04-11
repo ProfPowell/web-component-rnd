@@ -417,6 +417,35 @@
       </div>
     </section>
 
+    <!-- Page Measure Section -->
+    <section id="page-measure">
+      <h2>Page Measure</h2>
+      <p>Measurement and alignment overlay tool. Press M to activate, click elements to measure.</p>
+
+      <div class="demo-container">
+        <p style="margin: 0 0 16px; color: var(--muted);">
+          Press <kbd style="background: var(--bg); padding: 2px 8px; border-radius: 4px; font-weight: 600;">M</kbd> to toggle measurement mode.
+          Click elements to see dimensions, add guides for alignment, hold Alt for distance overlays.
+        </p>
+
+        <p style="margin: 0; text-align: center;">
+          <a href="page-measure.html" style="color: #3b82f6; font-weight: 500; text-decoration: none;">
+            View full documentation, shortcuts & interactive demo &rarr;
+          </a>
+        </p>
+
+        <div class="code-block">
+<code>&lt;page-measure&gt;&lt;/page-measure&gt;
+
+&lt;!-- With custom colors --&gt;
+&lt;page-measure highlight-color="#8b5cf6" guide-color="#22c55e"&gt;&lt;/page-measure&gt;
+
+&lt;!-- Persist guides in localStorage --&gt;
+&lt;page-measure persist&gt;&lt;/page-measure&gt;</code>
+        </div>
+      </div>
+    </section>
+
     <!-- Page Diagnostics Section -->
     <section id="page-diagnostics">
       <h2>Page Diagnostics</h2>
@@ -452,8 +481,11 @@
   <script type="module" src="./src/user-persona.js"></script>
   <script type="module" src="./src/user-story.js"></script>
   <script type="module" src="./src/page-diagnostics.js"></script>
+  <script type="module" src="./src/page-measure.js"></script>
 
   <!-- Page Diagnostics widget -->
   <page-diagnostics></page-diagnostics>
+  <!-- Page Measure (press M to activate) -->
+  <page-measure></page-measure>
 </body>
 </html>
