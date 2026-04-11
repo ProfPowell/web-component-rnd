@@ -17,7 +17,7 @@
 
 class PageMeasure extends HTMLElement {
   static get observedAttributes() {
-    return ['highlight-color', 'guide-color', 'persist', 'disabled'];
+    return ['highlight-color', 'guide-color', 'persist', 'disabled', 'position', 'hide-fab'];
   }
 
   constructor() {
@@ -44,6 +44,9 @@ class PageMeasure extends HTMLElement {
     this._onClick = this._onClick.bind(this);
     this._onMouseDown = this._onMouseDown.bind(this);
     this._onMouseUp = this._onMouseUp.bind(this);
+    this._onTouchStart = this._onTouchStart.bind(this);
+    this._onTouchMove = this._onTouchMove.bind(this);
+    this._onTouchEnd = this._onTouchEnd.bind(this);
   }
 
   connectedCallback() {
@@ -84,6 +87,14 @@ class PageMeasure extends HTMLElement {
     return this.hasAttribute('persist');
   }
 
+  get position() {
+    return this.getAttribute('position') || 'bottom-right';
+  }
+
+  get hideFab() {
+    return this.hasAttribute('hide-fab');
+  }
+
   // Public API
   toggle() {
     this._enabled ? this._disable() : this._enable();
@@ -111,6 +122,10 @@ class PageMeasure extends HTMLElement {
     document.addEventListener('click', this._onClick, true);
     document.addEventListener('mousedown', this._onMouseDown);
     document.addEventListener('mouseup', this._onMouseUp);
+    // Touch support for mobile
+    document.addEventListener('touchstart', this._onTouchStart, { passive: false });
+    document.addEventListener('touchmove', this._onTouchMove, { passive: false });
+    document.addEventListener('touchend', this._onTouchEnd);
     document.body.style.cursor = 'crosshair';
     this._render();
     this.dispatchEvent(new CustomEvent('measure-enabled', { bubbles: true, composed: true }));
@@ -125,6 +140,9 @@ class PageMeasure extends HTMLElement {
     document.removeEventListener('click', this._onClick, true);
     document.removeEventListener('mousedown', this._onMouseDown);
     document.removeEventListener('mouseup', this._onMouseUp);
+    document.removeEventListener('touchstart', this._onTouchStart);
+    document.removeEventListener('touchmove', this._onTouchMove);
+    document.removeEventListener('touchend', this._onTouchEnd);
     document.body.style.cursor = '';
     this._render();
     this.dispatchEvent(new CustomEvent('measure-disabled', { bubbles: true, composed: true }));
@@ -288,6 +306,102 @@ class PageMeasure extends HTMLElement {
       this._isDraggingGuide = false;
       this._dragGuideIndex = -1;
       this._saveGuides();
+    }
+  }
+
+  _onTouchStart(e) {
+    if (!this._enabled) return;
+
+    const touch = e.touches[0];
+    if (!touch) return;
+
+    // Check if touching our toolbar
+    const toolbar = this.shadowRoot.querySelector('.toolbar');
+    if (toolbar && toolbar.contains(e.target)) return;
+
+    // Check if touching a guide
+    const guideIndex = this._getGuideAtPoint(touch.clientX, touch.clientY);
+    if (guideIndex >= 0) {
+      e.preventDefault();
+      this._isDraggingGuide = true;
+      this._dragGuideIndex = guideIndex;
+      this._saveHistory();
+      return;
+    }
+
+    // Update hover position for guide preview
+    if (this._mode === 'guides') {
+      this._mouseX = touch.clientX;
+      this._mouseY = touch.clientY;
+      this._render();
+    }
+  }
+
+  _onTouchMove(e) {
+    if (!this._enabled) return;
+
+    const touch = e.touches[0];
+    if (!touch) return;
+
+    if (this._isDraggingGuide && this._dragGuideIndex >= 0) {
+      e.preventDefault();
+      const guide = this._guides[this._dragGuideIndex];
+      if (guide.orientation === 'horizontal') {
+        guide.position = touch.clientY + window.scrollY;
+      } else {
+        guide.position = touch.clientX + window.scrollX;
+      }
+      this._render();
+      return;
+    }
+
+    // Update position for guide preview or hover
+    this._mouseX = touch.clientX;
+    this._mouseY = touch.clientY;
+
+    if (this._mode === 'select') {
+      const el = this._getElementAtPoint(touch.clientX, touch.clientY);
+      if (el !== this._hoveredElement) {
+        this._hoveredElement = el;
+        this._render();
+      }
+    } else {
+      this._render();
+    }
+  }
+
+  _onTouchEnd(e) {
+    if (!this._enabled) return;
+
+    if (this._isDraggingGuide) {
+      this._isDraggingGuide = false;
+      this._dragGuideIndex = -1;
+      this._saveGuides();
+      return;
+    }
+
+    // Treat touch end as a click/tap
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+
+    // Don't capture taps on our own overlay elements
+    if (e.target.closest('page-measure')) return;
+
+    if (this._mode === 'select') {
+      const el = this._getElementAtPoint(touch.clientX, touch.clientY);
+      this._selectedElement = el;
+      this._render();
+    } else if (this._mode === 'guides') {
+      this._saveHistory();
+      const position = this._guideOrientation === 'horizontal'
+        ? touch.clientY + window.scrollY
+        : touch.clientX + window.scrollX;
+      this._guides.push({
+        orientation: this._guideOrientation,
+        position: position
+      });
+      this._saveGuides();
+      this._render();
     }
   }
 
@@ -726,9 +840,54 @@ class PageMeasure extends HTMLElement {
               </div>
             ` : ''}
 
+            <button class="distances-btn" style="
+              background: ${this._showDistances ? highlightColor : 'rgba(255,255,255,0.1)'};
+              border: none;
+              color: white;
+              padding: 6px 10px;
+              border-radius: 4px;
+              font-size: 11px;
+              font-weight: 500;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              gap: 4px;
+              margin-left: 8px;
+              border-left: 1px solid rgba(255,255,255,0.2);
+              padding-left: 16px;
+            " title="Toggle distance overlays (Alt)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 3v18"/>
+                <path d="M7 3v18"/>
+                <path d="M7 12h10"/>
+                <path d="M11 9l-4 3 4 3"/>
+                <path d="M13 9l4 3-4 3"/>
+              </svg>
+              ${this._showDistances ? 'On' : 'Off'}
+            </button>
+
             <div style="color: rgba(255,255,255,0.5); font-size: 11px; padding-left: 8px; border-left: 1px solid rgba(255,255,255,0.2);">
               ${this._guides.length} guide${this._guides.length !== 1 ? 's' : ''}
             </div>
+
+            <button class="clear-btn" style="
+              background: transparent;
+              border: none;
+              color: rgba(255,255,255,0.6);
+              padding: 4px 8px;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              border-radius: 4px;
+              font-size: 10px;
+            " title="Clear all guides">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              </svg>
+            </button>
 
             <button class="close-btn" style="
               background: transparent;
@@ -774,12 +933,64 @@ class PageMeasure extends HTMLElement {
       `;
     }
 
+    // Position mapping for FAB
+    const positions = {
+      'bottom-right': 'bottom: 20px; right: 20px;',
+      'bottom-left': 'bottom: 20px; left: 20px;',
+      'top-right': 'top: 20px; right: 20px;',
+      'top-left': 'top: 20px; left: 20px;'
+    };
+    const fabPosition = positions[this.position] || positions['bottom-right'];
+
+    // Floating Action Button (FAB) - always visible when not enabled
+    const fabHtml = !this._enabled && !this.hideFab ? `
+      <button class="fab" part="fab" aria-label="Toggle measurement tool" title="Measure (M)" style="
+        position: fixed;
+        ${fabPosition}
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(135deg, ${this.highlightColor}, ${this.guideColor});
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        z-index: 99998;
+        pointer-events: auto;
+      ">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12h4"/>
+          <path d="M18 12h4"/>
+          <path d="M12 2v4"/>
+          <path d="M12 18v4"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 8v1"/>
+          <path d="M12 15v1"/>
+          <path d="M8 12h1"/>
+          <path d="M15 12h1"/>
+        </svg>
+      </button>
+    ` : '';
+
     this.shadowRoot.innerHTML = `
       <style>
         :host {
           display: block;
           position: fixed;
           z-index: 99999;
+        }
+
+        .fab:hover {
+          transform: scale(1.05);
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .fab:active {
+          transform: scale(0.95);
         }
 
         .mode-btn:hover, .orient-btn:hover, .close-btn:hover {
@@ -789,9 +1000,25 @@ class PageMeasure extends HTMLElement {
         kbd {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fab {
+            transition: none;
+          }
+        }
       </style>
+      ${fabHtml}
       ${content}
     `;
+
+    // FAB click handler
+    const fab = this.shadowRoot.querySelector('.fab');
+    if (fab) {
+      fab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._enable();
+      });
+    }
 
     // Attach event listeners to buttons
     if (this._enabled) {
@@ -816,6 +1043,28 @@ class PageMeasure extends HTMLElement {
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           this._disable();
+        });
+      }
+
+      const distancesBtn = this.shadowRoot.querySelector('.distances-btn');
+      if (distancesBtn) {
+        distancesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._showDistances = !this._showDistances;
+          this._render();
+        });
+      }
+
+      const clearBtn = this.shadowRoot.querySelector('.clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this._guides.length > 0) {
+            this._saveHistory();
+            this._guides = [];
+            this._saveGuides();
+            this._render();
+          }
         });
       }
     }

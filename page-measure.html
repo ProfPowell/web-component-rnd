@@ -98,6 +98,19 @@
       margin: 0 4px;
     }
 
+    .activate-banner .mobile-note {
+      display: block;
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    @media (min-width: 769px) {
+      .activate-banner .mobile-note {
+        display: none;
+      }
+    }
+
     main {
       max-width: 1200px;
       margin: 0 auto;
@@ -345,6 +358,7 @@
 
   <div class="activate-banner">
     Press <kbd>M</kbd> to activate the measurement tool and try it on this page!
+    <span class="mobile-note">On mobile? Tap the floating button in the bottom-right corner.</span>
   </div>
 
   <main>
@@ -473,8 +487,7 @@
           <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
             <h4 style="margin: 0 0 8px; color: #8b5cf6;">Distance Overlays</h4>
             <p style="margin: 0; font-size: 14px; color: var(--muted);">
-              Hold Alt while an element is selected to see distances from the element to viewport edges.
-              Great for checking margins and spacing.
+              Hold Alt (or tap the "Off/On" button in the toolbar on mobile) to see distances from the element to viewport edges.
             </p>
           </div>
           <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
@@ -482,6 +495,12 @@
             <p style="margin: 0; font-size: 14px; color: var(--muted);">
               Add the <code>persist</code> attribute to save guides in localStorage.
               They'll be restored when you reload the page.
+            </p>
+          </div>
+          <div style="padding: 20px; background: var(--bg); border-radius: 10px;">
+            <h4 style="margin: 0 0 8px; color: #ec4899;">Mobile & Touch Support</h4>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">
+              Works on touch devices! Tap the floating button to activate, tap elements to measure, drag guides to reposition.
             </p>
           </div>
         </div>
@@ -503,6 +522,8 @@
                 <tr><td><code>highlight-color</code></td><td>String</td><td>#3b82f6</td><td>Color for element selection overlays</td></tr>
                 <tr><td><code>guide-color</code></td><td>String</td><td>#f97316</td><td>Color for alignment guides</td></tr>
                 <tr><td><code>persist</code></td><td>Boolean</td><td>false</td><td>Save guides to localStorage</td></tr>
+                <tr><td><code>position</code></td><td>String</td><td>bottom-right</td><td>FAB position: bottom-right, bottom-left, top-right, top-left</td></tr>
+                <tr><td><code>hide-fab</code></td><td>Boolean</td><td>false</td><td>Hide the floating action button (keyboard-only mode)</td></tr>
                 <tr><td><code>disabled</code></td><td>Boolean</td><td>false</td><td>Disable the component</td></tr>
               </tbody>
             </table>
